@@ -1,0 +1,430 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>쿼카도쿠</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#294768">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;background:radial-gradient(ellipse at 50% 30%,#293e5b,transparent 65%),#141e33;color:#fff7e3;text-align:center;font:700 15px system-ui,sans-serif}main{width:min(95vw,520px,64vh);min-width:min(95vw,330px);margin:auto;min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:14px 0;gap:clamp(10px,2vh,22px)}button{cursor:pointer;color:inherit;font:inherit;border:none;background:#30435e;border-radius:16px;padding:12px;touch-action:manipulation}button:active{filter:brightness(1.2)}.row{display:flex;align-items:center;justify-content:space-between;gap:7px}h1,h2,p{margin:0}h1{font-size:clamp(42px,13vw,68px);letter-spacing:-4px;text-shadow:0 5px #926441}h2{font-size:21px}small,.sub{color:#b5c9df;font-size:13px}.gold{color:#ffd17a}.primary{background:#ffca65;color:#423021;font-size:21px;box-shadow:0 5px #c98438;border-radius:22px;padding:16px;width:85%;margin:4px auto}.link{background:none;color:#c1d6ec}.hero{width:min(95%,39vh);margin:0 auto}.pill{border-radius:30px;padding:7px 15px;background:#111c31;display:inline-flex;align-items:center;gap:7px}.pill svg{width:34px}.lives{font: bold 25px Arial;color:#ff7788;letter-spacing:3px}.empty{color:#465775}.round{border-radius:50%;padding:0;width:42px;height:42px;font-size:22px}.rules{background:#1c2a42;border:1px solid #40536d;border-radius:15px;padding:10px 3px;display:flex;justify-content:space-evenly;font-size:clamp(11px,3.2vw,14px);color:#e3ecfc}.rules div{display:flex;align-items:center;gap:5px}.mini{display:grid;grid-template-columns:repeat(3,10px);gap:1px}.mini i{border-radius:2px;height:10px;font:900 10px/10px sans-serif;color:#263549}
+#board{background:#101a2e;border:2px solid #405573;border-radius:16px;padding:6px;box-shadow:0 6px 0 #0e1728;display:grid;gap:3px;grid-template-columns:repeat(var(--n),1fr);touch-action:none}
+.cell{aspect-ratio:1;display:grid;place-items:center;position:relative;min-width:0;padding:0;border-radius:15%;box-shadow:inset 0 -3px #0001;overflow:hidden}
+.cell>*{pointer-events:none}.cell svg{width:96%;filter:drop-shadow(0 2px 0 #553b3433);animation:pop .25s}.x:before,.x:after{content:'';position:absolute;width:63%;height:11%;background:#202a48a3;border-radius:10px;transform:rotate(45deg)}.x:after{transform:rotate(-45deg)}.bad:before,.bad:after{background:#a12037}.bad{border:3px solid #c42f47}.hint{outline:3px solid white;outline-offset:-4px;animation:pulse 1s infinite alternate}nav button{flex:1;font-size:13px;padding:9px 0}nav svg{width:23px;display:block;margin:0 auto 4px}.on{background:#a2e6cc;color:#153e40}
+dialog{background:#23344f;color:#fff5df;border:1px solid #566786;border-radius:26px;width:min(88vw,350px);padding:23px;text-align:center}dialog::backdrop{background:#081022bc}dialog p{line-height:1.85;margin:14px 0;font-size:15px}dialog svg{width:85px}dialog .primary{font-size:17px}button:disabled{opacity:.4}
+@keyframes pop{from{transform:scale(.4)}}@keyframes pulse{to{filter:brightness(1.4)}}
+@media(max-height:720px){main{gap:9px;padding:6px 0}.rules{padding:6px 0}.hero{max-width:33vh}}
+body{background:radial-gradient(ellipse at top,#294768,transparent 78%),#131f35}
+main{gap:clamp(10px,1.85vh,18px);min-height:100svh}
+.hero{width:min(30vh,87%)}h1{font-size:clamp(38px,6.8vh,58px)}
+.wallet,.store,.counter,.level{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.wallet{padding:7px 15px 7px 10px;background:#14293a;color:#d5ffad;border-radius:32px;font-size:17px}
+.wallet svg,.store svg,.counter svg,.price svg{width:24px;height:24px;vertical-align:middle}
+.store{padding:9px 15px;background:#40617b;box-shadow:0 3px #0c1e30}
+.choices{display:flex;gap:8px;width:100%;margin:2px auto}
+.choices button{flex:1;padding:12px 2px;background:#1c3048;border:2px solid #3d5573;line-height:1.5}
+.choices small{display:block}.choices strong{font-size:17px}
+.choices [aria-pressed=true]{background:#274f54;color:#b0f7d8;border-color:#91ebc2;box-shadow:0 3px #163739}
+.choices [aria-pressed=true] small{color:#ccffe9}
+.level{flex-direction:column;gap:1px}.level small{font-weight:600}
+#board{gap:2px;padding:5px}#board.hard{gap:1px;padding:3px;border-radius:10px}
+.cell{border-radius:12%}.hard .cell{box-shadow:none}
+.cell b{color:#17263b9c;font:700 11px system-ui}
+.cell.hint{outline:2px solid #fff;outline-offset:-3px;box-shadow:inset 0 0 0 5px #6b4828}
+.lives{font-size:22px;letter-spacing:1px}
+nav button{position:relative;min-height:64px;font-size:12px;padding:7px 1px}
+nav svg{width:28px;height:28px}
+nav sup{position:absolute;top:-7px;right:-2px;border-radius:20px;padding:3px 6px;background:#ffcc70;color:#482c1f;line-height:14px;font-size:12px}
+#msg{min-height:20px;line-height:20px}
+dialog{max-height:95svh}
+dialog.shop{width:min(94vw,410px);background:radial-gradient(#f5d8ad 1.5px,transparent 2px) 0 0/18px 18px,#fff0d2;color:#573627;padding:18px 15px 20px;border:3px solid #7a5141;box-shadow:inset 0 0 0 4px #fff8e7}
+.close{position:absolute;right:12px;top:12px;padding:3px;width:36px;height:36px;font-size:22px;background:#fffcf5;color:#684d37;border-radius:50%;box-shadow:0 3px #d6ae88}
+.awning{background:repeating-linear-gradient(90deg,#f8848d 0 12.5%,#ffe4cd 12.5% 25%);border:3px solid #764634;height:48px;border-radius:28px 28px 18px 18px;box-shadow:inset 0 -6px #9e48482b,0 4px #b6795826;margin:55px 0 18px;position:relative}
+.awning h2{display:inline-block;background:#fffaf0;border:3px solid #704331;border-radius:20px;padding:9px 27px;font-size:23px;transform:translateY(-10px);box-shadow:0 4px #ad6453}
+.awning svg{width:75px;position:absolute;left:50%;transform:translate(-50%,-82%)}
+.shop .wallet{background:#e1edc8;color:#345532;border:1px solid #b8ce8e}
+.product{display:grid;grid-template-columns:23% 1fr;align-items:center;gap:10px;text-align:left;border-radius:20px;background:#fffcf4;margin:15px 0 0;padding:16px 13px;box-shadow:0 4px 0 #dfbd95;border:1px solid #eed2b3}
+.product>svg{width:100%}.product p{font-size:13px;margin:6px 0 11px;line-height:1.55;color:#735546}
+.product small{color:#84695a}.product strong{font-size:18px}
+.price{padding:8px;width:100%;border-radius:13px;color:#17344a;background:#9ed9ff;box-shadow:0 3px #65a4d3;font-size:14px}
+.product.hints .price{background:#ffcf60;box-shadow:0 3px #e6a143;color:#5e3b18}
+#notice{font-size:13px;line-height:1.6;margin:15px 0 0;color:#775338}
+dialog .counter svg{width:27px}
+@media(max-height:710px){.hero{max-width:26vh}.choices button{padding:6px 2px}main{gap:9px}nav button{min-height:53px}.rules{padding:6px 0}.primary{padding:12px}.home .link{padding:6px}}
+.pill,.lives,.store,.wallet{white-space:nowrap}
+main:not(.home) .store{font-size:13px;padding:9px 10px;gap:4px}
+main:not(.home) .pill{padding:6px 10px}
+@media(max-width:395px){
+ main:not(.home) .row{gap:3px}
+ main:not(.home) .pill{padding:5px 7px;gap:4px;font-size:13px}
+ main:not(.home) .pill svg{width:26px}
+ main:not(.home) .wallet{font-size:14px;gap:3px;padding:7px 8px}
+ main:not(.home) .lives{font-size:19px}
+ main:not(.home) .store{padding:8px}
+ main:not(.home) .store svg{width:18px;height:18px}
+}
+@media(max-width:350px){main:not(.home) .store svg{display:none}}
+#volatile{background:#ffe7ae;color:#543e2a;text-align:center;font-size:13px;padding:6px}
+dialog.lesson{width:100%;height:100%;max-width:none;max-height:none;background:#0b1221f7;border:none;border-radius:0;padding:0;overscroll-behavior:contain}
+.guide{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:min(95vw,60svh,510px);min-width:min(95vw,320px);margin:auto;min-height:100%;padding:14px 0}
+.guide section{width:100%;background:#fff8e8;border-radius:18px;padding:10px 14px 15px;color:#623f31;box-shadow:0 4px #dfc19b}
+.guide section span{color:#905225;font-size:14px}
+.guide section button{background:#f6e4cc;border-radius:50%;width:31px;height:31px;font-size:21px;padding:0}
+.guide p{font-size:clamp(14px,3.95vw,18px);line-height:1.65;word-break:keep-all;margin:6px 0 0}
+.guide em{font-style:normal;color:#007656}.guide strong{color:#a75709}
+.diagram{width:100%}.horizontal{display:grid;grid-template-columns:7% 1fr;gap:3px;width:99%}
+.tiles,.axis{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:2px}
+.tiles{aspect-ratio:1;grid-template-rows:repeat(var(--n),1fr)}
+.vertical .axis{margin-bottom:5px}
+.horizontal .axis{grid-template-columns:1fr;grid-template-rows:repeat(var(--n),1fr)}
+.axis span,.tile{position:relative;display:grid;place-items:center;min-width:0;min-height:0}
+.axis b,.tile b{font:bold clamp(11px,62vw / var(--n),16px) system-ui;background:#94edca;color:#164838;border-radius:9px;width:100%;max-width:42px}
+.tile{border-radius:12%}.tile b{color:#804311;background:#fffcf0;border-radius:50%;width:78%;max-width:28px;aspect-ratio:1;display:grid;place-items:center;box-shadow:0 0 0 1px #9c4f1d}
+.tile.dim{opacity:.37}.tile.focus{box-shadow:inset 0 0 0 2px #ffdc48}
+.tile.target{box-shadow:inset 0 0 0 1.5px white}.tile.target:before,.tile.target:after{background:#fff;box-shadow:0 0 0 1px #17244199}
+.tile svg{width:92%}
+.apply{width:80%;font-size:18px;background:#ffb262;color:#562c13;border:2px solid #fff3cb;box-shadow:0 4px #b36532;padding:13px}
+@media(max-height:700px){.guide{gap:9px}.guide section{padding:6px 10px}.guide p{font-size:13px}.apply{padding:9px}}
+.lives{display:flex;align-items:center;gap:1px}
+.lives svg{width:clamp(17px,5.8vw,25px);height:auto;filter:brightness(1.15)}
+.lives svg.spent{filter:grayscale(1);opacity:.28}
+</style><main></main><dialog></dialog><script>
+const $=s=>document.querySelector(s),names='꽃잎 새싹 바다 왕관 리본 밤하늘 귤 구름 하트'.split(' '),colors='ff96a5 8bc963 60c6ea ffc737 c29aed 6578af ff934d fffaf2 e85867'.split(' ')
+function face(i){
+let c='#'+colors[i],mark=[
+Array.from({length:5},(_,j)=>`<ellipse cx="50" cy="8" rx="8" ry="8" fill="white" transform="rotate(${72*j} 50 18)"/>`).join('')+'<circle cx="50" cy="18" r="7" fill="#ffd238"/>',
+'<path fill="#519d41" d="M50 26Q20 27 23 3Q46 1 50 21Q55 0 77 3Q77 25 50 26"/>',
+'<path fill="#2583c0" d="M32 23Q40 2 71 3L62 23Z"/>',
+'<path fill="#ffdf41" d="M30 26L25 4L41 15L50 2L60 15L75 4L70 26Z"/>',
+'<path fill="#f777aa" d="M50 15Q18 -11 25 27L50 21L75 27Q82 -11 50 15Z"/><circle cx="50" cy="17" r="7" fill="#ffe9dc"/>',
+'<path fill="#ffeb97" d="M50 1L56 10L68 12L60 21L61 32L50 27L39 32L41 21L32 12L44 10Z"/>',
+'<ellipse cx="59" cy="12" rx="16" ry="8" fill="#579649" transform="rotate(-25 59 12)"/>',
+'<path fill="#fff" d="M32 24Q17 8 39 9Q50 -7 61 9Q83 8 68 24"/>',
+'<path fill="#ffdfdf" d="M50 30Q18 6 39 3Q45 2 50 9Q57 -1 66 5Q78 14 50 30"/>'][i]
+return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" stroke="#593626" stroke-width="3" stroke-linejoin="round" fill="${c}"><circle cx="19" cy="35" r="15"/><circle cx="81" cy="35" r="15"/><path d="M5 63Q6 15 50 15Q94 15 95 63Q97 95 50 95Q3 95 5 63Z"/><path fill="#dca36b" d="M14 64Q15 32 50 35Q85 32 86 64Q88 89 50 89Q12 89 14 64Z"/>${mark}<g stroke="none"><ellipse fill="#ffe1ad" cx="50" cy="71" rx="24" ry="16"/><ellipse cx="25" cy="68" rx="7" ry="4" fill="#fa8d78"/><ellipse cx="75" cy="68" rx="7" ry="4" fill="#fa8d78"/><g fill="#38231f"><circle cx="31" cy="56" r="5"/><circle cx="69" cy="56" r="5"/><path d="M40 60C40 51 60 51 60 60Q50 75 40 60"/></g><g fill="white"><circle cx="30" cy="54" r="1.6"/><circle cx="68" cy="54" r="1.6"/></g></g><path d="M36 68Q50 82 64 68Q50 93 36 68" fill="#f98176" stroke-width="2.6"/></svg>`}
+const icons=names.map((_,i)=>face(i))
+const facePic=icons[1]
+function hero(){
+let leaves=Array.from({length:6},(_,i)=>`<path fill="${['#337478','#4da68b','#8bd297'][i%3]}" d="M70 214Q15 210 9 172Q55 166 70 214" transform="rotate(${i*24-24} 70 214)"/>`).join('')
+return `<svg class="hero" viewBox="0 0 320 250"><circle cx="160" cy="133" r="110" fill="#345572"/><circle cx="160" cy="133" r="96" fill="#406684"/><path fill="#ffdf91" d="M43 34Q45 49 58 51Q45 53 43 68Q41 53 28 51Q41 49 43 34M267 66Q270 87 286 89Q270 91 267 111Q264 91 248 89Q264 87 267 66M238 4L242 14L252 18L242 21L238 32L234 21L224 18L234 14Z"/><ellipse cx="160" cy="218" rx="140" ry="22" fill="#204952"/>${leaves}<g transform="translate(320 0) scale(-1 1)">${leaves}</g><g stroke="#593626" stroke-width="5" fill="#cc9059"><ellipse cx="160" cy="174" rx="67" ry="53"/><ellipse cx="160" cy="184" rx="43" ry="40" fill="#ffe1ad" stroke="none"/><ellipse cx="111" cy="211" rx="27" ry="17"/><ellipse cx="209" cy="211" rx="27" ry="17"/><ellipse cx="117" cy="173" rx="20" ry="15"/><ellipse cx="203" cy="173" rx="20" ry="15"/></g>${facePic.replace('<svg ','<svg x="69" y="0" width="182" height="182" ')}</svg>`}
+function rule(k,label){
+ let s=['111110100','010111010','111111111'][k]
+ return '<div><span class="mini">'+[...s].map((v,i)=>`<i style="background:${v==='1'?'#ffbf7d':'#72839c'}">${i===4?'●':v==='1'?'×':''}</i>`).join('')+'</span>'+label+'</div>'
+}
+const rand=n=>Math.floor(Math.random()*n)
+function mix(a){for(let i=a.length-1;i>0;i--){let j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function conflicts(i,j,n,a){
+ return a[i]===a[j] || i%n===j%n || Math.floor(i/n)===Math.floor(j/n) ||
+  (Math.abs(Math.floor(i/n)-Math.floor(j/n))===1 && Math.abs(i%n-j%n)===1)
+}
+function forced(a,n,found){
+ const counts=Array(3*n).fill(0),where=[]
+ for(let i=0;i<a.length;i++){
+  if(found.some(j=>conflicts(i,j,n,a)))continue
+  for(let k of [a[i],n+Math.floor(i/n),2*n+i%n]){
+   counts[k]++;where[k]=i
+  }
+ }
+ const k=counts.indexOf(1)
+ return k<0?null:{index:where[k],kind:Math.floor(k/n)}
+}
+function layout(n,previous){
+ const rows=Array.from({length:n},(_,i)=>i)
+ let cols
+ do{cols=mix(rows.slice())}while(cols.some((v,r)=>Math.abs(v-cols[r-1])===1)||cols.every((v,r)=>v+r*n===previous?.[r]))
+ const solution=cols.map((c,r)=>r*n+c)
+ const neighbors=Array.from({length:n*n},(_,i)=>[i-n,i+n,i%n?i-1:-1,i%n===n-1?-1:i+1].filter(j=>j>=0&&j<n*n))
+ const a=Array(n*n).fill(-1)
+ solution.forEach((i,k)=>a[i]=k)
+ // Reserve an expansion order. Every non-seed in a region must be
+ // eliminated by an earlier seed, so the next move is always forced.
+ const order=[rand(n)]
+ while(order.length<n){
+  const candidates=rows.filter(k=>!order.includes(k)&&order.some(j=>Math.abs(j-k)===1||Math.abs(cols[j]-cols[k])===1))
+  order.push(candidates[rand(candidates.length)])
+ }
+ const earliest=a.map((_,i)=>order.findIndex(k=>i%n===cols[k]||Math.floor(i/n)===k||
+  Math.abs(Math.floor(i/n)-k)===1&&Math.abs(i%n-cols[k])===1))
+ const last=order[n-1]
+ const seen=new Int32Array(n*n),queue=new Int32Array(n*n)
+ let epoch=0
+ function connected(){
+  let start=0,end=1
+  queue[0]=solution[last];seen[queue[0]]=++epoch
+  while(start<end){
+   for(const j of neighbors[queue[start++]])if(seen[j]!==epoch&&a[j]===-1){
+    seen[j]=epoch;queue[end++]=j
+   }
+  }
+  return end
+ }
+ let left=n*n-n
+ // Discard layouts with disconnected free space.
+ if(connected()!==left+1)return null
+ for(let t=1;t<n-1;t++){
+  const k=order[t],front=neighbors[solution[k]].slice()
+  while(front.length){
+   const j=front.splice(rand(front.length),1)[0]
+   if(a[j]!==-1||earliest[j]>=t)continue
+   a[j]=k
+   if(connected()!==left){a[j]=-1;continue}
+   left--;front.push(...neighbors[j])
+  }
+ }
+ const colors=mix(rows.slice())
+ return {areas:a.map(k=>colors[k<0?last:k]),answer:solution}
+}
+function generate(n,previous){
+ let best=null,score=-Infinity
+ for(let attempt=0;attempt<12||!best;attempt++){
+  const board=layout(n,previous)
+  if(!board)continue
+  const sizes=Array(n).fill(0)
+  board.areas.forEach(k=>sizes[k]++)
+  const rating=sizes.reduce((s,x)=>s+Math.log(x),0)-sizes.filter(x=>x===1).length*2
+  if(rating>score){score=rating;best=board}
+ }
+ return best
+}
+const main=$('main'),dlg=$('dialog')
+const palette=['#ffb35b','#56cdb7','#f4a0cb','#b4d959','#899df3','#c693ed','#ff7869','#80d0f7','#c8b69c','#ffdf63','#599577','#f9d5b5','#a8b6ca','#cd5e90','#68a1ce']
+const leaf='<svg viewBox="0 0 32 32" fill="#8ed454" stroke="#365b36" stroke-width="2" stroke-linecap="round"><path d="M6 24Q-2 7 28 3Q28 29 9 26Z"/><path d="M21 11L3 29M13 19V13M13 19H19" fill="none"/></svg>'
+const storeIcon='<svg viewBox="0 0 32 32" fill="#fff5dc" stroke="#463735" stroke-width="2"><rect x="5" y="10" width="22" height="18" rx="3"/><path d="M13 28V18H20V28" fill="#83cbd5"/><path fill="#f58382" d="M3 12L6 4H26L29 12Q27 19 22 13Q19 19 16 13Q12 19 10 13Q4 19 3 12Z"/><path d="M12 5L10 13M21 5L22 13"/></svg>'
+const lens='<svg viewBox="0 0 100 100"><path stroke="#634135" stroke-width="16" stroke-linecap="round" d="M60 60L89 89"/><circle cx="40" cy="40" r="34" fill="#a7e0ff" stroke="#674135" stroke-width="7"/><path d="M16 34Q19 20 32 17" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>'+facePic.replace('<svg ','<svg x="16" y="21" width="48" height="48" ')+'</svg>'
+const bulb='<svg viewBox="0 0 100 100" stroke="#7b4826" stroke-width="4" stroke-linecap="round"><path fill="#ffcb42" d="M35 71C35 60 17 57 17 36A33 33 0 0 1 83 36C83 57 65 60 65 71Z"/><path d="M29 33Q31 20 44 16" stroke="white" stroke-width="7" fill="none"/><path fill="#926250" d="M35 71H65V86L55 94H45L35 86Z"/><path d="M36 80H64"/></svg>'
+const modes={5:'Easy',10:'Medium',15:'Hard'}
+const items=[{name:'돋보기',icon:lens,desc:'숨어 있는 쿼카 한 마리를 바로 찾아 줘.'},{name:'힌트',icon:bulb,desc:'줄과 구역을 비교해 다음 수를 설명해 줘.'}]
+let db={leaves:100,stock:[0,0],mode:5,games:{},auto:false,labels:false}
+try{
+ if(localStorage.quokka3)db=JSON.parse(localStorage.quokka3)||db
+ else if(localStorage.island2){
+  const old=JSON.parse(localStorage.island2)
+  if(Number.isInteger(old.level)&&old.level>0){
+   db.mode=old.level<=10?5:10
+   db.games[db.mode]={level:old.level}
+   db.auto=!!old.auto
+  }
+ }
+}catch{}
+let state,n,playing=false,answer=[],areas=[],last=-1,stamp=0,drag=null
+function save(){try{localStorage.quokka3=JSON.stringify(db)}catch{if(!$('#volatile'))document.body.insertAdjacentHTML('afterbegin','<div id="volatile">저장이 차단되어 이 창을 닫으면 진행 상황이 사라져.</div>')}}
+function wallet(){return `<span class="wallet" aria-label="잎사귀 ${db.leaves}개">${leaf} ${db.leaves}</span>`}
+function storeButton(){return `<button class="store" onclick="shop()">${storeIcon} 상점</button>`}
+function choose(k){
+ n=db.mode=k
+ state=db.games[n]??={level:1}
+ save();home()
+}
+function home(){
+ playing=false;dlg.close();drag=null;last=-1;main.className='home'
+ main.innerHTML=`<div class="row">${wallet()}${storeButton()}</div>
+ <p class="gold">✦　로트네스트 섬　✦</p><h1>쿼카도쿠</h1>${hero()}
+ <div class="choices">${[5,10,15].map(k=>`<button aria-pressed="${k===n}" onclick="choose(${k})"><strong>${modes[k]}</strong><small>${k} × ${k}</small></button>`).join('')}</div>
+ <h2>레벨 ${state.level}</h2>
+ <button class="primary" onclick="play()">▶　${state.board&&state.life?'이어하기':'게임 시작'}</button>
+ <button class="link" onclick="help()">게임 방법　ⓘ</button>`
+}
+function shop(message='한 판을 깨면 남은 목숨만큼 잎사귀를 받아.'){
+ last=-1
+ dlg.className='shop'
+ dlg.innerHTML=`<button class="close" aria-label="닫기" onclick="dlg.close()">×</button>
+ <div class="awning">${icons[0]}<h2>잎사귀 상점</h2></div>
+ ${wallet()}${items.map((item,k)=>`<section class="product ${k?'hints':''}">${item.icon}
+ <div><div class="row"><strong>${item.name}</strong><small>보유 ${db.stock[k]}개</small></div>
+ <p>${item.desc}</p><button class="price" onclick="buy(${k})">${leaf} 10　·　1개 구매</button></div></section>`).join('')}
+ <p role="status" id="notice">${message}</p>`
+ if(!dlg.open)dlg.showModal()
+}
+function buy(k){
+ if(db.leaves<10){$('#notice').textContent='잎사귀가 '+(10-db.leaves)+'개 더 필요해.';return}
+ db.leaves-=10;db.stock[k]++;save()
+ shop(items[k].name+' 1개 구매 완료!')
+ if(playing)draw()
+ else main.querySelector('.wallet').outerHTML=wallet()
+}
+function play(){
+ dlg.close();main.className='';playing=true;last=-1;drag=null
+ if(!state.board)state.board=generate(n,state.previous)
+ if(!state.life)Object.assign(state,{life:3,found:[],marks:[],bad:[],proven:[],tip:-1})
+ ;({answer,areas}=state.board)
+ const buttons=['지우기','돋보기','힌트','자동 표시','색 번호']
+ const art=['<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5L21 5M9 5V2H15V5M5 6L7 21H17L19 6M10 10V17M14 10V17"/></svg>',lens,bulb,'<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"><path d="M6 6L18 18M6 18L18 6"/></svg>','<svg viewBox="0 0 24 24"><text x="12" y="18" font-size="17" text-anchor="middle" fill="currentColor">12</text></svg>']
+ main.innerHTML=`<div class="row"><button class="round" aria-label="홈" onclick="home()">‹</button>
+ <div class="level"><small>${modes[n]}　${n} × ${n}</small><h2>레벨 ${state.level}</h2></div>
+ <button class="round" onclick="help()">?</button></div>
+ <div class="row"><div class="pill">${facePic}<span id="score"></span></div><div class="lives"></div>${wallet()}${storeButton()}</div>
+ <div class="rules">${rule(0,'색마다<br>한 마리')}${rule(1,'행과 열마다<br>한 마리')}${rule(2,'대각선도<br>접촉 금지')}</div>
+ <div id="board" class="${n===15?'hard':''}" style="--n:${n}">${areas.map((k,i)=>`<button aria-label="${1+Math.floor(i/n)}행 ${1+i%n}열 구역 ${k+1}" class="cell" data-i="${i}" style="background:${palette[k]}"></button>`).join('')}</div>
+ <p id="msg" class="sub"></p>
+ <nav class="row">${buttons.map((v,i)=>`<button onclick="tool(${i})">${art[i]}${v}${[1,2].includes(i)?'<sup></sup>':''}</button>`).join('')}</nav>`
+ const board=$('#board')
+ board.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0||!e.target.matches('.cell'))return
+  e.preventDefault()
+  const i=+e.target.dataset.i
+  board.setPointerCapture(e.pointerId)
+  drag={start:i,seen:new Set(),add:!state.marks.includes(i)}
+ }
+ board.onpointermove=e=>{
+  if(!drag||!e.isPrimary)return
+  let el=document.elementFromPoint(e.clientX,e.clientY)
+  if(!el?.matches('.cell'))return
+  let i=+el.dataset.i
+  if(i!==drag.start){last=-1;paint(drag.start);paint(i)}
+ }
+ board.onpointerup=e=>{
+  if(!drag||!e.isPrimary)return
+  let {start,seen}=drag;drag=null
+  if(!seen.size)tap(start)
+ }
+ board.onpointercancel=()=>drag=null
+ board.onclick=e=>{if(e.detail===0&&e.target.matches('.cell'))tap(+e.target.dataset.i)}
+ draw()
+}
+function blocked(i){return state.found.includes(i)||state.bad.includes(i)}
+function paint(i){
+ if(drag.seen.has(i)||blocked(i))return
+ drag.seen.add(i);mark(i,drag.add);draw()
+}
+function mark(i,add){state.marks=state.marks.filter(j=>j!==i);if(add)state.marks.push(i)}
+function tap(i){
+ if(!playing||dlg.open||blocked(i))return
+ let now=performance.now()
+ if(last!==i||now-stamp>420){last=i;stamp=now;mark(i,!state.marks.includes(i));draw();return}
+ last=-1;mark(i,false)
+ if(answer.includes(i))return find(i)
+ state.life--;state.bad.push(i);draw('여기엔 쿼카가 없어. 목숨 −1')
+ if(!state.life){playing=false;modal('목숨을 다 썼어','레벨 '+state.level+'에서 다시 도전해 봐.','다시 도전','play()',0,true)}
+}
+function find(i){
+ mark(i,false);state.found.push(i)
+ if(i===state.tip)state.tip=-1
+ if(state.found.length<n){draw('찾았다! 잘했어.');return}
+ const cleared=state.level,bonus=state.life
+ db.leaves+=bonus
+ db.games[n]={level:cleared+1,previous:answer}
+ save();draw()
+ playing=false;state=db.games[n]
+ modal('레벨 '+cleared+' 클리어!','쿼카 '+n+'마리 모두 찾았어!<br>남은 목숨 '+bonus+'개　<span class="counter">'+leaf+' +'+bonus+'</span><br>보유 잎사귀 '+db.leaves+'개','다음 레벨　→','play()',3,true)
+}
+function draw(msg){
+ save()
+ $('#score').textContent=state.found.length+' / '+n
+ main.querySelector('.wallet').outerHTML=wallet()
+ const lifeBar=$('.lives')
+ lifeBar.setAttribute('role','img')
+ lifeBar.setAttribute('aria-label','남은 목숨 '+state.life+'개')
+ lifeBar.innerHTML=[0,1,2].map(i=>i<state.life?leaf:leaf.replace('<svg ','<svg class="spent" ')).join('')
+ $('#msg').textContent=msg||(state.tip>=0?'반짝이는 칸을 두 번 눌러 봐!':'한 번 누르면 ×　·　두 번 누르면 쿼카 찾기')
+ document.querySelectorAll('nav sup').forEach((b,i)=>b.textContent=db.stock[i])
+ $('nav button:nth-child(4)').className=db.auto?'on':''
+ $('nav button:last-child').className=db.labels?'on':''
+ document.querySelectorAll('.cell').forEach((b,i)=>{
+  const found=state.found.includes(i)
+  const cross=state.marks.includes(i)||db.auto&&state.found.some(j=>conflicts(i,j,n,areas))
+  b.className='cell '+(found?'found':state.bad.includes(i)?'x bad':state.tip===i?'hint':cross?'x':'')
+  if(found){if(!b.querySelector('svg'))b.innerHTML=icons[areas[i]%9]}
+  else b.innerHTML=db.labels&&(!cross||state.tip===i)&&!state.bad.includes(i)?'<b>'+(areas[i]+1)+'</b>':''
+ })
+}
+function tool(k){
+ last=-1
+ if(k===0)state.marks=[]
+ if(k===3)db.auto=!db.auto
+ if(k===4)db.labels=!db.labels
+ if(k!==1&&k!==2)return draw()
+ if(k===2&&state.tip>=0)return draw()
+ if(!db.stock[k-1])return shop(items[k-1].name+' 아이템이 없어. 잎사귀 10개로 구매할 수 있어.')
+ if(k===2)return showHint()
+ const move=forced(areas,n,state.found)
+ if(!move)return
+ db.stock[k-1]--
+ if(k===1)return find(state.tip>=0?state.tip:move.index)
+}
+let preview
+function explain(){
+ const all=areas.map((_,i)=>i)
+ const live=all.filter(i=>!state.bad.includes(i)&&!state.proven?.includes(i)&&!state.found.some(j=>conflicts(i,j,n,areas)))
+ const unseen=i=>!state.marks.includes(i)
+ // A set of k lines confined to k regions must occupy all those regions.
+ for(const size of [3,2,1]){
+  let best=null
+  for(const vertical of [true,false]){
+   const line=i=>vertical?i%n:Math.floor(i/n)
+   const pool=[...new Set(live.map(line))].sort((a,b)=>a-b)
+   function inspect(lines,start){
+    if(lines.length<size){
+     for(let p=start;p<pool.length;p++)inspect([...lines,pool[p]],p+1)
+     return
+    }
+    const focus=live.filter(i=>lines.includes(line(i)))
+    const groups=[...new Set(focus.map(i=>areas[i]))]
+    if(groups.length!==size)return
+    const remove=live.filter(i=>groups.includes(areas[i])&&!lines.includes(line(i))&&unseen(i))
+    if(!remove.length)return
+    const score=remove.length+(lines.at(-1)-lines[0]===size-1?8:0)
+    if(best&&score<=best.score)return
+    const axis=vertical?'세로줄':'가로줄'
+    const label=lines.map(x=>x+1).join('·')
+    const letters=groups.map((_,k)=>'ABC'[k]).join('·')
+    const reason=size===1?
+     '에 쿼카가 들어갈 수 있는 곳은 <strong>A 구역</strong>뿐이야.':
+     '에 들어갈 쿼카 '+size+'마리는 <strong>'+letters+' 구역</strong>에 한 마리씩 있어야 해.'
+    best={vertical,lines,groups,focus,remove,score,text:'<em>'+label+'번 '+axis+'</em>'+reason+'<br>그래서 이 구역에서 초록 번호가 없는 '+axis+'의 <strong>'+remove.length+'칸</strong>은 ×로 지울 수 있어.'}
+   }
+   inspect([],0)
+  }
+  if(best)return best
+ }
+ // When no line subset helps, show a forced placement and its exclusions.
+ const {index:i,kind}=forced(areas,n,state.found)
+ const row=Math.floor(i/n),col=i%n
+ const group=['A 구역',(row+1)+'번 가로줄',(col+1)+'번 세로줄'][kind]
+ const remove=live.filter(j=>j!==i&&conflicts(i,j,n,areas)&&unseen(j))
+ return {vertical:kind!==1,lines:[kind===1?row:col],groups:[areas[i]],focus:[i],remove,point:i,
+ text:'<strong>'+group+'</strong>에서 쿼카가 들어갈 수 있는 칸은 <em>'+(row+1)+'행 '+(col+1)+'열</em> 하나야.<br>'+(remove.length?'같은 행·열·구역과 대각선으로 닿는 칸 중 '+remove.length+'칸을 ×로 표시할 수 있어.':'노란 테두리 칸을 두 번 눌러 쿼카를 찾아 봐.')}
+}
+function showHint(){
+ preview=explain()
+ const {vertical,lines,groups,focus,remove,point,text}=preview
+ const labels=Array.from({length:n},(_,i)=>'<span>'+(lines.includes(i)?'<b>'+(i+1)+'</b>':'')+'</span>').join('')
+ const tagged=new Set()
+ const cells=areas.map((g,i)=>{
+  const active=focus.includes(i),target=remove.includes(i)
+  const found=state.found.includes(i)
+  const crossed=state.marks.includes(i)||state.bad.includes(i)||state.found.some(j=>conflicts(i,j,n,areas))||state.proven?.includes(i)
+  let content=found?icons[g%9]:''
+  if(active&&!tagged.has(g)){content='<b>'+'ABC'[groups.indexOf(g)]+'</b>';tagged.add(g)}
+  return '<div style="background:'+palette[g]+'" class="tile '+(active?'focus':target?'target x':found?'known':crossed?'dim x':'dim')+'">'+content+'</div>'
+ }).join('')
+ dlg.className='lesson'
+ dlg.innerHTML=`<div class="guide" style="--n:${n}">
+ <section><div class="row"><span>💡 풀이 힌트</span><button aria-label="닫기" onclick="dlg.close()">×</button></div><p>${text}</p></section>
+ <div class="diagram ${vertical?'vertical':'horizontal'}"><div class="axis">${labels}</div><div class="tiles">${cells}</div></div>
+ <button class="apply" onclick="applyHint()">힌트 적용${remove.length?'　× '+remove.length+'칸':''}</button>
+ <small>적용하면 힌트 1개 사용 · 보유 ${db.stock[1]}개</small></div>`
+ dlg.showModal()
+}
+function applyHint(){
+ if(!dlg.open||!preview||!db.stock[1])return
+ const {remove,point}=preview
+ preview=null;dlg.close();db.stock[1]--
+ state.proven=[...new Set([...(state.proven||[]),...remove])]
+ state.marks=[...new Set([...state.marks,...remove])]
+ if(point!==undefined){state.tip=point;mark(point,false)}
+ draw(point===undefined?remove.length+'칸에 ×를 표시했어.':undefined)
+}
+function modal(title,body,label,action,pic,back=false){
+ dlg.className=''
+ dlg.innerHTML=icons[pic]+'<h2>'+title+'</h2><p>'+body+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(back?'<button class="link" onclick="home()">홈으로</button>':'')
+ dlg.showModal()
+}
+dlg.oncancel=e=>{if(!playing){e.preventDefault();home()}}
+function help(){modal('쿼카 찾는 법','각 색 구역과 가로줄, 세로줄마다<br>쿼카가 한 마리씩 숨어 있어.<br>대각선으로도 서로 닿을 수 없어.<br><br>한 번 탭하거나 드래그하면 × 표시,<br>같은 칸을 빠르게 두 번 누르면 확인!<br>틀리면 목숨이 하나 줄어들어.<br><br>자동 표시는 찾은 쿼카와 겹치는 칸에<br>×를 그려 줘. 색 번호로 구역을 구별해 봐.<br><br>성공하면 남은 목숨만큼 잎사귀를 받아.<br>난이도마다 레벨이 따로 저장돼.','알겠어','dlg.close()',1)}
+choose(db.mode)
+</script><script>
+if('serviceWorker' in navigator && location.protocol!=='file:'){
+ const badge=document.createElement('div')
+ badge.style.cssText='position:fixed;bottom:8px;left:50%;transform:translateX(-50%);padding:8px 15px;background:#153e40;color:#fff;border-radius:18px;white-space:nowrap;pointer-events:none'
+ function notify(t){badge.textContent=t;document.body.append(badge);setTimeout(()=>badge.remove(),3000)}
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(()=>notify('✓ 오프라인 플레이 준비 완료')).catch(()=>notify('오프라인 저장 실패 · 온라인에서 다시 열어 줘'))
+}
+</script></html>
