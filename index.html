@@ -172,7 +172,142 @@ function layout(n,previous){
  const colors=mix(rows.slice())
  return {areas:a.map(k=>colors[k<0?last:k]),answer:solution}
 }
+// Search by most constrained region, respecting occupied rows and touching cells.
+function unique(a,n,budget=5000){
+ const cells=Array.from({length:n},()=>[])
+ a.forEach((g,i)=>cells[g].push(i))
+ const placed=new Int32Array(n)
+ let ways=0
+ function solve(todo,rows,cols){
+  if(!todo){ways++;return}
+  if(--budget<0)return
+  let best,count=n+1
+  for(let t=todo;t;t&=t-1){
+   const k=31-Math.clz32(t&-t)
+   let options=0
+   for(const i of cells[k]){
+    const r=~~(i/n),c=1<<(i%n)
+    if(!(rows&1<<r)&&!(cols&c)&&!(((placed[r-1]|placed[r+1])&(c*2|c>>1))))options++
+    if(options>=count)break
+   }
+   if(!options)return
+   if(options<count){best=k;count=options}
+  }
+  for(const i of cells[best]){
+   const r=~~(i/n),c=1<<(i%n)
+   if((rows&1<<r)||(cols&c)||((placed[r-1]|placed[r+1])&(c*2|c>>1)))continue
+   placed[r]=c
+   solve(todo^(1<<best),rows|1<<r,cols|c)
+   placed[r]=0
+   if(ways>1||budget<0)return
+  }
+ }
+ solve((1<<n)-1,0,0)
+ return ways===1&&budget>=0
+}
+function edges(n){
+ return Array.from({length:n*n},(_,i)=>[i-n,i+n,i%n?i-1:-1,i%n===n-1?-1:i+1].filter(j=>j>=0&&j<n*n))
+}
+function makeCore(m,min){
+ const adj=edges(m),range=Array.from({length:m},(_,i)=>i)
+ for(let trial=0;trial<3000;trial++){
+  const cols=mix(range.slice())
+  if(cols.some((v,i)=>Math.abs(v-cols[i-1])===1))continue
+  const a=Array(m*m).fill(-1),cells=cols.map((v,i)=>[i*m+v])
+  cells.forEach(([j],k)=>a[j]=k)
+  for(let t=1;t<m;t++)for(const k of mix(range.slice())){
+   const free=cells[k].flatMap(i=>adj[i]).filter(i=>a[i]<0)
+   if(free.length){let j=free[rand(free.length)];cells[k].push(j);a[j]=k}
+  }
+  if(cells.some(x=>x.length<min))continue
+  let todo=a.filter(x=>x<0).length
+  while(todo)for(let i=0;i<a.length;i++)if(a[i]<0){
+   const v=adj[i].find(j=>a[j]>=0)
+   if(v!==undefined){a[i]=a[v];todo--}
+  }
+  if(unique(a,m))return {a,cols}
+ }
+}
+function expand(n,core,adj){
+ const m=core.cols.length,x=rand(n-m+1),y=rand(n-m+1)
+ const rows=Array.from({length:n},(_,i)=>i)
+ const cols=mix(rows.filter(c=>c<x||c>=x+m))
+ cols.splice(y,0,...core.cols.map(c=>x+c))
+ if(cols.some((c,i)=>Math.abs(c-cols[i-1])===1))return
+ const answer=cols.map((c,r)=>r*n+c)
+ const a=Array(n*n).fill(-1)
+ core.a.forEach((v,i)=>a[(y+~~(i/m))*n+x+i%m]=y+v)
+ answer.forEach((i,r)=>{if(a[i]<0)a[i]=r})
+ const order=rows.slice(y,y+m)
+ const taken=i=>order.some(r=>~~(i/n)===r||i%n===cols[r]||Math.abs(~~(i/n)-r)===1&&Math.abs(i%n-cols[r])===1)
+ while(order.length<n-1){
+  const options=rows.filter(r=>!order.includes(r)&&adj[answer[r]].some(j=>a[j]<0&&taken(j)))
+  if(!options.length)return
+  const k=options[rand(options.length)]
+  const front=adj[answer[k]].slice()
+  let size=1
+  while(front.length&&size<4){
+   let j=front.splice(rand(front.length),1)[0]
+   if(a[j]>=0||!taken(j))continue
+   a[j]=k;size++;front.push(...adj[j])
+  }
+  if(size<4)return
+  order.push(k)
+ }
+ order.push(rows.find(r=>!order.includes(r)))
+ const rank=rows.map(k=>order.indexOf(k))
+ const first=a.map((_,i)=>order.findIndex(r=>~~(i/n)===r||i%n===cols[r]||Math.abs(~~(i/n)-r)===1&&Math.abs(i%n-cols[r])===1))
+ const front=[]
+ function add(i){if(rank[a[i]]>=m)for(const j of adj[i])if(a[j]<0&&first[j]<rank[a[i]])front.push([j,a[i]])}
+ a.forEach((k,i)=>{if(k>=0)add(i)})
+ while(front.length){
+  const t=rand(front.length),[j,k]=front[t]
+  front[t]=front.at(-1);front.pop()
+  if(a[j]<0){a[j]=k;add(j)}
+ }
+ if(a.includes(-1)||a.filter(v=>v===order[n-1]).length<4)return
+ return {areas:a,answer}
+}
+function challenge(n,previous){
+ const adj=edges(n),range=Array.from({length:n},(_,i)=>i)
+ let board,core=makeCore(5,4)||{a:[1,0,0,0,0,1,1,1,0,0,4,1,1,2,2,4,3,3,3,2,4,4,4,3,2],cols:[3,1,4,2,0]}
+ for(let trial=0;trial<4000&&!board;trial++)board=expand(n,core,adj)
+ if(!board)board=n===10?{"areas":[5,5,5,0,0,0,1,1,6,6,5,5,5,0,2,2,1,1,6,6,5,5,5,2,2,3,1,4,6,6,5,5,5,3,3,3,1,4,6,6,5,5,5,3,3,4,4,4,6,6,7,5,7,8,8,8,8,6,6,6,7,7,7,7,8,8,8,6,6,6,7,7,7,7,8,8,8,8,6,6,9,9,9,7,8,8,8,8,8,6,9,9,7,7,8,8,8,8,6,6],"answer":[4,16,23,35,47,51,69,72,88,90]}:{"areas":[1,1,1,2,2,2,0,0,0,0,0,0,0,0,0,3,1,2,2,2,2,2,0,0,0,0,0,0,0,0,3,3,3,2,2,4,4,0,0,0,0,0,0,0,0,3,3,4,2,4,4,5,0,5,0,0,0,0,0,0,4,4,4,4,4,5,5,5,5,5,0,0,0,0,0,4,4,4,4,4,5,5,5,5,5,5,5,0,0,0,4,4,4,6,4,4,6,5,5,5,5,5,0,0,0,6,6,6,6,6,6,6,5,5,5,5,5,0,0,7,6,6,6,6,6,6,6,6,8,8,8,9,9,7,7,6,6,6,6,6,6,6,13,8,9,9,9,10,7,7,6,6,6,6,6,6,6,13,8,11,11,10,10,7,7,6,6,6,6,6,6,6,13,8,11,10,10,12,14,7,6,6,6,6,6,6,13,13,11,11,12,12,12,14,14,6,6,6,6,6,6,6,13,13,13,13,14,14,14,14,6,6,6,6,6,6,6,6,13,13,13,14,14,14,14],"answer":[6,16,34,45,62,80,93,119,128,145,162,174,191,202,223]}
+ const {areas:a,answer:s}=board
+ const sizes=range.map(k=>a.filter(g=>g===k).length)
+ // Reshape boundaries without disconnecting regions or allowing a second solution.
+ const candidates=mix(a.map((_,i)=>i))
+ let attempts=0
+ for(const i of candidates){
+  const from=a[i]
+  if(s.includes(i)||sizes[from]<=4)continue
+  const j=mix(adj[i]).find(j=>a[j]!==from&&sizes[a[j]]<sizes[from])
+  if(j===undefined)continue
+  const to=a[j]
+  a[i]=to
+  const component=new Set([a.indexOf(from)])
+  for(const v of component)for(const u of adj[v])if(a[u]===from)component.add(u)
+  if(component.size!==sizes[from]-1){a[i]=from;continue}
+  if(unique(a,n,750)){sizes[from]--;sizes[to]++}else a[i]=from
+  if(++attempts>=18)break
+ }
+ const colors=mix(range)
+ for(const op of mix([0,1,2,3,4,5,6,7])){
+  const areas=[],answer=[]
+  a.forEach((g,i)=>{
+   let r=~~(i/n),c=i%n
+   if(op&1)[r,c]=[c,r]
+   if(op&2)r=n-1-r
+   if(op&4)c=n-1-c
+   areas[r*n+c]=colors[g]
+   if(s.includes(i))answer[r]=r*n+c
+  })
+  if(!answer.every((v,i)=>v===previous?.[i]))return {areas,answer}
+ }
+}
+
 function generate(n,previous){
+ if(n>5)return challenge(n,previous)
  let best=null,score=-Infinity
  for(let attempt=0;attempt<12||!best;attempt++){
   const board=layout(n,previous)
@@ -334,7 +469,7 @@ function tool(k){
  if(k===2&&state.tip>=0)return draw()
  if(!db.stock[k-1])return shop(items[k-1].name+' 아이템이 없어. 잎사귀 10개로 구매할 수 있어.')
  if(k===2)return showHint()
- const move=forced(areas,n,state.found)
+ const move=forced(areas,n,state.found)||{index:answer.find(i=>!state.found.includes(i))}
  if(!move)return
  db.stock[k-1]--
  if(k===1)return find(state.tip>=0?state.tip:move.index)
@@ -375,7 +510,33 @@ function explain(){
   if(best)return best
  }
  // When no line subset helps, show a forced placement and its exclusions.
- const {index:i,kind}=forced(areas,n,state.found)
+ let move=forced(areas,n,state.found)
+ // A line or region may now be reduced by a previously applied hint.
+ for(const kind of [0,1,2]){
+  if(move)break
+  const key=i=>kind===0?areas[i]:kind===1?~~(i/n):i%n
+  const singles=live.find(i=>live.every(j=>j===i||key(i)!==key(j)))
+  if(singles!==undefined)move={index:singles,kind}
+ }
+ if(!move){
+  // A candidate is impossible if it conflicts with every cell of another group.
+  for(const vertical of [true,false]){
+   const line=i=>vertical?i%n:~~(i/n)
+   for(const group of new Set(live.map(i=>areas[i]))){
+    const focus=live.filter(i=>areas[i]===group)
+    const remove=live.filter(i=>areas[i]!==group&&unseen(i)&&focus.every(j=>conflicts(i,j,n,areas)))
+    if(remove.length)return {vertical,lines:[...new Set(focus.map(line))],groups:[group],focus,remove,
+     text:'<strong>A 구역</strong>에는 반드시 한 마리가 있어야 해.<br>흰색 × 칸에 쿼카를 놓으면 A의 모든 후보가 같은 행·열에 있거나 대각선으로 닿아서 사라져.'}
+   }
+  }
+  const i=answer.find(x=>!state.found.includes(x))
+  const focus=live.filter(j=>areas[j]===areas[i])
+  const remove=focus.filter(j=>j!==i&&unseen(j))
+  if(remove.length)return {vertical:true,lines:[...new Set(focus.map(j=>j%n))],groups:[areas[i]],focus:focus.filter(j=>!remove.includes(j)),remove,
+   text:'<strong>A 구역</strong>의 후보를 하나씩 가정해 보면 흰색 × 칸에서는 모든 행·열·색 구역에 한 마리씩 놓는 배치를 완성할 수 없어.'}
+  return {vertical:true,lines:[i%n],groups:[areas[i]],focus:[i],remove:[],point:i,text:'모든 행과 열, 구역을 함께 확인하면 <strong>A 구역</strong>에서 끝까지 배치할 수 있는 곳은 <em>'+(~~(i/n)+1)+'행 '+(i%n+1)+'열</em>뿐이야.'}
+ }
+ const {index:i,kind}=move
  const row=Math.floor(i/n),col=i%n
  const group=['A 구역',(row+1)+'번 가로줄',(col+1)+'번 세로줄'][kind]
  const remove=live.filter(j=>j!==i&&conflicts(i,j,n,areas)&&unseen(j))
