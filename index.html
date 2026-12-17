@@ -215,17 +215,19 @@ function makeCore(m,min){
   if(cols.some((v,i)=>Math.abs(v-cols[i-1])===1))continue
   const a=Array(m*m).fill(-1),cells=cols.map((v,i)=>[i*m+v])
   cells.forEach(([j],k)=>a[j]=k)
+  const clue=rand(m)
   for(let t=1;t<m;t++)for(const k of mix(range.slice())){
+   if(k===clue&&cells[k].length>=min)continue
    const free=cells[k].flatMap(i=>adj[i]).filter(i=>a[i]<0)
    if(free.length){let j=free[rand(free.length)];cells[k].push(j);a[j]=k}
   }
-  if(cells.some(x=>x.length<min))continue
+  if(cells.some((x,k)=>x.length<(k===clue?min:3)))continue
   let todo=a.filter(x=>x<0).length
   while(todo)for(let i=0;i<a.length;i++)if(a[i]<0){
-   const v=adj[i].find(j=>a[j]>=0)
+   const v=adj[i].find(j=>a[j]>=0&&a[j]!==clue)??adj[i].find(j=>a[j]>=0)
    if(v!==undefined){a[i]=a[v];todo--}
   }
-  if(unique(a,m))return {a,cols}
+  if(a.filter(g=>g===clue).length===min&&unique(a,m))return {a,cols}
  }
 }
 function expand(n,core,adj){
@@ -246,12 +248,12 @@ function expand(n,core,adj){
   const k=options[rand(options.length)]
   const front=adj[answer[k]].slice()
   let size=1
-  while(front.length&&size<4){
+  while(front.length&&size<3){
    let j=front.splice(rand(front.length),1)[0]
    if(a[j]>=0||!taken(j))continue
    a[j]=k;size++;front.push(...adj[j])
   }
-  if(size<4)return
+  if(size<3)return
   order.push(k)
  }
  order.push(rows.find(r=>!order.includes(r)))
@@ -265,12 +267,15 @@ function expand(n,core,adj){
   front[t]=front.at(-1);front.pop()
   if(a[j]<0){a[j]=k;add(j)}
  }
- if(a.includes(-1)||a.filter(v=>v===order[n-1]).length<4)return
+ if(a.includes(-1)||a.filter(v=>v===order[n-1]).length<3)return
  return {areas:a,answer}
 }
 function challenge(n,previous){
  const adj=edges(n),range=Array.from({length:n},(_,i)=>i)
- let board,core=makeCore(5,4)||{a:[1,0,0,0,0,1,1,1,0,0,4,1,1,2,2,4,3,3,3,2,4,4,4,3,2],cols:[3,1,4,2,0]}
+ const min=n===10?2:3
+ let board,core=makeCore(5,min)||(min===2?
+  {a:[0,0,0,1,1,0,0,0,1,1,0,2,2,2,1,0,2,4,4,3,0,2,4,4,3],cols:[0,3,1,4,2]}:
+  {a:[1,1,0,0,0,1,1,1,2,2,4,3,1,2,2,4,3,3,3,3,4,4,4,3,3],cols:[3,1,4,2,0]})
  for(let trial=0;trial<4000&&!board;trial++)board=expand(n,core,adj)
  if(!board)board=n===10?{"areas":[5,5,5,0,0,0,1,1,6,6,5,5,5,0,2,2,1,1,6,6,5,5,5,2,2,3,1,4,6,6,5,5,5,3,3,3,1,4,6,6,5,5,5,3,3,4,4,4,6,6,7,5,7,8,8,8,8,6,6,6,7,7,7,7,8,8,8,6,6,6,7,7,7,7,8,8,8,8,6,6,9,9,9,7,8,8,8,8,8,6,9,9,7,7,8,8,8,8,6,6],"answer":[4,16,23,35,47,51,69,72,88,90]}:{"areas":[1,1,1,2,2,2,0,0,0,0,0,0,0,0,0,3,1,2,2,2,2,2,0,0,0,0,0,0,0,0,3,3,3,2,2,4,4,0,0,0,0,0,0,0,0,3,3,4,2,4,4,5,0,5,0,0,0,0,0,0,4,4,4,4,4,5,5,5,5,5,0,0,0,0,0,4,4,4,4,4,5,5,5,5,5,5,5,0,0,0,4,4,4,6,4,4,6,5,5,5,5,5,0,0,0,6,6,6,6,6,6,6,5,5,5,5,5,0,0,7,6,6,6,6,6,6,6,6,8,8,8,9,9,7,7,6,6,6,6,6,6,6,13,8,9,9,9,10,7,7,6,6,6,6,6,6,6,13,8,11,11,10,10,7,7,6,6,6,6,6,6,6,13,8,11,10,10,12,14,7,6,6,6,6,6,6,13,13,11,11,12,12,12,14,14,6,6,6,6,6,6,6,13,13,13,13,14,14,14,14,6,6,6,6,6,6,6,6,13,13,13,14,14,14,14],"answer":[6,16,34,45,62,80,93,119,128,145,162,174,191,202,223]}
  const {areas:a,answer:s}=board
@@ -280,8 +285,8 @@ function challenge(n,previous){
  let attempts=0
  for(const i of candidates){
   const from=a[i]
-  if(s.includes(i)||sizes[from]<=4)continue
-  const j=mix(adj[i]).find(j=>a[j]!==from&&sizes[a[j]]<sizes[from])
+  if(s.includes(i)||sizes[from]<=3)continue
+  const j=mix(adj[i]).find(j=>a[j]!==from&&sizes[a[j]]>min&&sizes[a[j]]<sizes[from])
   if(j===undefined)continue
   const to=a[j]
   a[i]=to
@@ -289,7 +294,7 @@ function challenge(n,previous){
   for(const v of component)for(const u of adj[v])if(a[u]===from)component.add(u)
   if(component.size!==sizes[from]-1){a[i]=from;continue}
   if(unique(a,n,750)){sizes[from]--;sizes[to]++}else a[i]=from
-  if(++attempts>=18)break
+  if(++attempts>=(n===10?4:9))break
  }
  const colors=mix(range)
  for(const op of mix([0,1,2,3,4,5,6,7])){
@@ -326,6 +331,7 @@ const storeIcon='<svg viewBox="0 0 32 32" fill="#fff5dc" stroke="#463735" stroke
 const lens='<svg viewBox="0 0 100 100"><path stroke="#634135" stroke-width="16" stroke-linecap="round" d="M60 60L89 89"/><circle cx="40" cy="40" r="34" fill="#a7e0ff" stroke="#674135" stroke-width="7"/><path d="M16 34Q19 20 32 17" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none"/>'+facePic.replace('<svg ','<svg x="16" y="21" width="48" height="48" ')+'</svg>'
 const bulb='<svg viewBox="0 0 100 100" stroke="#7b4826" stroke-width="4" stroke-linecap="round"><path fill="#ffcb42" d="M35 71C35 60 17 57 17 36A33 33 0 0 1 83 36C83 57 65 60 65 71Z"/><path d="M29 33Q31 20 44 16" stroke="white" stroke-width="7" fill="none"/><path fill="#926250" d="M35 71H65V86L55 94H45L35 86Z"/><path d="M36 80H64"/></svg>'
 const modes={5:'Easy',10:'Medium',15:'Hard'}
+const price=5
 const items=[{name:'돋보기',icon:lens,desc:'숨어 있는 쿼카 한 마리를 바로 찾아 줘.'},{name:'힌트',icon:bulb,desc:'줄과 구역을 비교해 다음 수를 설명해 줘.'}]
 let db={leaves:100,stock:[0,0],mode:5,games:{},auto:false,labels:false}
 try{
@@ -364,13 +370,13 @@ function shop(message='한 판을 깨면 남은 목숨만큼 잎사귀를 받아
  <div class="awning">${icons[0]}<h2>잎사귀 상점</h2></div>
  ${wallet()}${items.map((item,k)=>`<section class="product ${k?'hints':''}">${item.icon}
  <div><div class="row"><strong>${item.name}</strong><small>보유 ${db.stock[k]}개</small></div>
- <p>${item.desc}</p><button class="price" onclick="buy(${k})">${leaf} 10　·　1개 구매</button></div></section>`).join('')}
+ <p>${item.desc}</p><button class="price" onclick="buy(${k})">${leaf} ${price}　·　1개 구매</button></div></section>`).join('')}
  <p role="status" id="notice">${message}</p>`
  if(!dlg.open)dlg.showModal()
 }
 function buy(k){
- if(db.leaves<10){$('#notice').textContent='잎사귀가 '+(10-db.leaves)+'개 더 필요해.';return}
- db.leaves-=10;db.stock[k]++;save()
+ if(db.leaves<price){$('#notice').textContent='잎사귀가 '+(price-db.leaves)+'개 더 필요해.';return}
+ db.leaves-=price;db.stock[k]++;save()
  shop(items[k].name+' 1개 구매 완료!')
  if(playing)draw()
  else main.querySelector('.wallet').outerHTML=wallet()
@@ -467,7 +473,7 @@ function tool(k){
  if(k===4)db.labels=!db.labels
  if(k!==1&&k!==2)return draw()
  if(k===2&&state.tip>=0)return draw()
- if(!db.stock[k-1])return shop(items[k-1].name+' 아이템이 없어. 잎사귀 10개로 구매할 수 있어.')
+ if(!db.stock[k-1])return shop(items[k-1].name+' 아이템이 없어. 잎사귀 ' + price + '개로 구매할 수 있어.')
  if(k===2)return showHint()
  const move=forced(areas,n,state.found)||{index:answer.find(i=>!state.found.includes(i))}
  if(!move)return
